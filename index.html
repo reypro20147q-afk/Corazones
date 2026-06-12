@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lluvia de Corazones Interactiva</title>
+    <style>
+        /* --- ESTILOS CSS --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle, #1a0011 0%, #000000 100%);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+        }
+
+        /* Mensaje central flotante */
+        .mensaje-central {
+            color: #ff3366;
+            font-size: 3.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(255, 51, 102, 0.8);
+            z-index: 10;
+            pointer-events: none; /* No interrumpe los clics o movimiento del mouse */
+            animation: latido 1.5s infinite alternate;
+        }
+
+        @keyframes latido {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mensaje-central">Te Amo ❤️</div>
+    <canvas id="canvasCorazones"></canvas>
+
+    <script>
+        // --- CÓDIGO JAVASCRIPT ---
+        const canvas = document.getElementById("canvasCorazones");
+        const ctx = canvas.getContext("2d");
+
+        // Redimensionar el lienzo a pantalla completa
+        function ajustarPantalla() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        ajustarPantalla();
+        window.addEventListener("resize", ajustarPantalla);
+
+        const listaCorazones = [];
+
+        // Molde para crear cada corazón individual
+        class Corazon {
+            constructor(x, y) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || canvas.height + Math.random() * 100;
+                this.size = Math.random() * 15 + 5; // Tamaños variados
+                this.speedY = Math.random() * 2 + 1; // Velocidad de subida
+                this.speedX = Math.sin(Math.random() * 2) * 0.5; // Balanceo horizontal
+                this.alpha = 1; // Opacidad total al nacer
+                this.decay = Math.random() * 0.015 + 0.005; // Velocidad de desvanecimiento
+                this.color = `hsl(${Math.random() * 30 + 340}, 100%, 60%)`; // Gama de rosas/rojos
+            }
+
+            // Dibuja la geometría de un corazón usando curvas Bézier
+            dibujar() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                
+                ctx.moveTo(this.x, this.y + this.size / 4);
+                ctx.quadraticCurveTo(this.x, this.y, this.x + this.size / 2, this.y);
+                ctx.quadraticCurveTo(this.x + this.size, this.y, this.x + this.size, this.y + this.size / 3);
+                ctx.quadraticCurveTo(this.x + this.size, this.y + (this.size * 2) / 3, this.x + this.size / 2, this.y + this.size);
+                ctx.quadraticCurveTo(this.x, this.y + (this.size * 2) / 3, this.x, this.y + this.size / 3);
+                ctx.quadraticCurveTo(this.x, this.y, this.x, this.y + this.size / 4);
+                
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Mueve el corazón hacia arriba y reduce su opacidad
+            actualizar() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                this.alpha -= this.decay;
+            }
+        }
+
+        // Generar corazones constantes desde el fondo
+        function crearCorazonesDeFondo() {
+            if (listaCorazones.length < 70) { 
+                listaCorazones.push(new Corazon());
+            }
+        }
+
+        // Crear corazones extra reactivos al mover el mouse
+        window.addEventListener("mousemove", (e) => {
+            for (let i = 0; i < 2; i++) {
+                listaCorazones.push(new Corazon(e.clientX, e.clientY));
+            }
+        });
+
+        // Bucle infinito de renderizado de la animación
+        function animar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            crearCorazonesDeFondo();
+
+            for (let i = listaCorazones.length - 1; i >= 0; i--) {
+                listaCorazones[i].actualizar();
+                listaCorazones[i].dibujar();
+
+                // Eliminar del sistema si se desvanece por completo o sale de la pantalla
+                if (listaCorazones[i].alpha <= 0 || listaCorazones[i].y < -20) {
+                    listaCorazones.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animar);
+        }
+
+        animar();
+    </script>
+</body>
+</html>
